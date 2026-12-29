@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mallorca Go</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f4;color:#19332f;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{position:sticky;top:0;background:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;z-index:10;box-shadow:0 2px 15px #0001}
+.logo{font-size:27px;font-weight:900}
+.logo span{color:#087e78}
+main{max-width:1250px;margin:auto;padding:22px}
+.hero{background:linear-gradient(135deg,#005e60,#37ae91);color:white;padding:40px 28px;border-radius:28px}
+h1{font-size:clamp(32px,6vw,56px);margin:12px 0;letter-spacing:-2px}
+button,input,select{font:inherit}
+button{border:0;border-radius:13px;padding:13px 17px;background:#087e78;color:white;cursor:pointer;font-weight:600}
+.hero button,.secondary{background:#e5f5ef;color:#087e78}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}
+input,select{flex:1;min-width:140px;padding:14px;border:1px solid #dce5e1;border-radius:13px;background:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:20px}
+.card{background:white;border-radius:23px;overflow:hidden;box-shadow:0 5px 20px #0001;transition:transform .2s}
+.card:hover{transform:translateY(-4px)}
+.photo{height:220px;position:relative;background:linear-gradient(135deg,#9ad7c7,#efdeb4);display:grid;place-items:center;font-size:45px}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.heart{position:absolute;right:12px;top:12px;background:white;color:#087e78;border-radius:50%;font-size:24px;padding:8px 13px}
+.content{padding:20px}
+.content h2{margin:10px 0}
+p{line-height:1.6}
+.tag{display:inline-block;padding:6px 10px;border-radius:20px;background:#e7f4ef;color:#087e78;font-size:12px;font-weight:bold}
+.meta{display:flex;gap:15px;margin:15px 0;color:#62736e}
+.actions{display:flex;gap:8px}
+.actions button{flex:1}
+footer{text-align:center;padding:35px;color:#62736e}
+dialog{border:0;border-radius:24px;padding:24px;width:92%;max-width:500px;color:#19332f}
+dialog::backdrop{background:#0008}
+dialog img{width:100%;max-height:250px;object-fit:cover;border-radius:15px}
+dialog a{display:block;background:#087e78;color:white;text-align:center;padding:14px;border-radius:12px;text-decoration:none;margin:12px 0}
+[hidden]{display:none!important}
+@media(max-width:500px){main{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">Mallorca<span>Go.</span></div>
+<button class="secondary" id="fav" onclick="toggleFav()">♡ Favoritos</button>
+</header>
+<main>
+<div class="hero">
+<small>TU ISLA, TUS PLANES</small>
+<h1>¿Qué hacemos hoy?</h1>
+<p>Descubre lugares increíbles de Mallorca y convierte cualquier día aburrido en una aventura.</p>
+<button onclick="surprise()">✦ Sorpréndeme</button>
+</div>
+<div class="filters">
+<input id="search" placeholder="Buscar lugares..." oninput="render()">
+<select id="zone" onchange="render()">
+<option value="">Todas las zonas</option>
+<option>Palma</option>
+<option>Tramuntana</option>
+<option>Llevant</option>
+<option>Nord</option>
+<option>Pla</option>
+<option>Migjorn</option>
+</select>
+<select id="type" onchange="render()">
+<option value="">Todos los planes</option>
+<option>Pueblos</option>
+<option>Playas</option>
+<option>Cultura</option>
+<option>Naturaleza</option>
+<option>Ocio</option>
+</select>
+<select id="budget" onchange="render()">
+<option value="">Cualquier precio</option>
+<option value="0">Gratis</option>
+<option value="10">Hasta 10 €</option>
+<option value="25">Hasta 25 €</option>
+</select>
+</div>
+<h2 id="heading">Descubre Mallorca</h2>
+<p id="count"></p>
+<div class="grid" id="catalog"></div>
+</main>
+<dialog id="detail"></dialog>
+<footer>Mallorca Go · Explora tu isla.<br><small>Precios y duraciones orientativos. No incluyen transporte ni consumiciones.</small></footer>
+<script>
+const plans=[
+["Valldemossa","Tramuntana","Pueblos",0,3,"Valldemossa","Calles de piedra, jardines y paisajes de montaña."],
+["Port de Sóller","Tramuntana","Pueblos",0,3,"Puerto de Sóller","Un paseo marítimo rodeado de montañas."],
+["Cala Millor","Llevant","Playas",0,4,"Cala Millor","Una extensa playa y un bonito paseo marítimo."],
+["Castillo de Bellver","Palma","Cultura",5,2,"Castillo de Bellver","Historia y vistas panorámicas de Palma."],
+["Deià","Tramuntana","Pueblos",0,2,"Deyá","Un pueblo mediterráneo entre montañas."],
+["Alcúdia","Nord","Pueblos",0,3,"Alcudia","Murallas y calles llenas de historia."],
+["Es Trenc","Migjorn","Playas",0,4,"Playa de Es Trenc","Arena blanca y aguas turquesas."],
+["Lluc","Tramuntana","Cultura",0,3,"Monasterio de Lluc","Un santuario histórico rodeado de naturaleza."],
+["Artà","Llevant","Pueblos",0,2,"Artá","Calles tradicionales y vistas desde Sant Salvador."],
+["La Seu","Palma","Cultura",0,2,"Catedral de Santa María de Palma de Mallorca","Contempla el exterior de la catedral desde el Parc de la Mar."],
+["Pollença","Nord","Pueblos",0,3,"Pollensa","Descubre su centro histórico y el Calvari."],
+["Parc de la Mar","Palma","Ocio",0,2,"Parque del Mar","Un paseo tranquilo frente a la catedral."],
+["Coves del Drach","Llevant","Cultura",25,2,"Cuevas del Drach","Cuevas naturales y un impresionante lago subterráneo."],
+["Sineu","Pla","Pueblos",0,2,"Sinéu","Un pueblo tradicional del interior de Mallorca."],
+["Cala Sant Vicenç","Nord","Playas",0,3,"Cala San Vicente (Mallorca)","Calas rodeadas de montañas."],
+["Sa Calobra","Tramuntana","Naturaleza",0,4,"Sa Calobra","Paisajes espectaculares entre el mar y la montaña."],
+["Portocolom","Migjorn","Pueblos",0,3,"Portocolom","Un puerto natural lleno de encanto."],
+["Manacor","Llevant","Pueblos",0,2,"Manacor","Plazas, comercios y edificios históricos."],
+["Santanyí","Migjorn","Pueblos",0,3,"Santañí","Arquitectura tradicional y pequeños comercios."],
+["Jardines de Alfabia","Tramuntana","Naturaleza",15,2,"Jardines de Alfabia","Jardines históricos llenos de vegetación."],
+["Vilafranca de Bonany","Pla","Pueblos",0,2,"Villafranca de Bonany","Un paseo por la Mallorca más tradicional."],
+["Porto Cristo","Llevant","Playas",0,3,"Porto Cristo","Puerto, playa y paseo marítimo."],
+["Caimari","Tramuntana","Pueblos",0,2,"Caimari","Un pueblo rodeado de olivares y montañas."],
+["Porreres","Pla","Pueblos",0,2,"Porreras","Descubre la tranquilidad del interior de la isla."],
+["Banyalbufar","Tramuntana","Pueblos",0,3,"Bañalbufar","Terrazas agrícolas y vistas al Mediterráneo."]
+];
+const $=id=>document.getElementById(id);
+const photos=new Map();
+let favorites=[],visited=[],onlyFav=false;
+try{
+favorites=JSON.parse(localStorage.getItem("mgFav")||"[]");
+visited=JSON.parse(localStorage.getItem("mgVisited")||"[]");
+}catch(e){}
+function save(){
+try{
+localStorage.setItem("mgFav",JSON.stringify(favorites));
+localStorage.setItem("mgVisited",JSON.stringify(visited));
+}catch(e){}
+}
+function norm(s){
+return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+function price(p){
+return p[3]===0?"Gratis":"≈ "+p[3]+" €";
+}
+function filtered(){
+return plans.map((p,i)=>({p,i})).filter(({p,i})=>
+norm(p.join(" ")).includes(norm($("search").value))&&
+(!$("zone").value||p[1]===$("zone").value)&&
+(!$("type").value||p[2]===$("type").value)&&
+($("budget").value===""||p[3]<=Number($("budget").value))&&
+(!onlyFav||favorites.includes(i)));
+}
+function render(){
+const items=filtered();
+$("heading").textContent=onlyFav?"Tus favoritos":"Descubre Mallorca";
+$("count").textContent=items.length+" planes disponibles";
+$("catalog").innerHTML=items.map(({p,i})=>`
+<article class="card">
+<div class="photo">
+🌴
+<img data-photo="${i}" alt="${p[0]}" hidden>
+<button class="heart" onclick="favorite(${i})">${favorites.includes(i)?"♥":"♡"}</button>
+</div>
+<div class="content">
+<span class="tag">${p[2]} · ${p[1]}</span>
+<h2>${p[0]}</h2>
+<p>${p[6]}</p>
+<div class="meta"><span>◷ ${p[4]} h</span><span>${price(p)}</span></div>
+<div class="actions">
+<button onclick="openPlan(${i})">Ver plan</button>
+<button class="secondary" onclick="visit(${i})">${visited.includes(i)?"✓ Visitado":"Ya he ido"}</button>
+</div>
+</div>
+</article>`).join("")||"<p>No hay planes con estos filtros.</p>";
+document.querySelectorAll("#catalog img").forEach(loadPhoto);
+}
+async function loadPhoto(img){
+const i=Number(img.dataset.photo);
+try{
+if(!photos.has(i)){
+const url="https://es.wikipedia.org/w/api.php?action=query&titles="+encodeURIComponent(plans[i][5])+"&prop=pageimages&piprop=thumbnail&pithumbsize=800&redirects=1&format=json&origin=*";
+const r=await fetch(url);
+const j=await r.json();
+const page=Object.values(j.query.pages)[0];
+if(page.thumbnail)photos.set(i,page.thumbnail.source);
+}
+if(photos.has(i)){
+img.onload=()=>img.hidden=false;
+img.src=photos.get(i);
+if(img.complete&&img.naturalWidth)img.hidden=false;
+}
+}catch(e){}
+}
+function favorite(i){
+favorites=favorites.includes(i)?favorites.filter(x=>x!==i):[...favorites,i];
+save();render();
+}
+function visit(i){
+visited=visited.includes(i)?visited.filter(x=>x!==i):[...visited,i];
+save();render();
+}
+function toggleFav(){
+onlyFav=!onlyFav;
+$("fav").textContent=onlyFav?"← Todos":"♡ Favoritos";
+render();
+}
+function openPlan(i){
+const p=plans[i];
+const map="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p[0]+", Mallorca, España");
+$("detail").innerHTML=`
+<button class="secondary" onclick="document.getElementById('detail').close()">← Cerrar</button>
+<h1>${p[0]}</h1>
+<img data-photo="${i}" alt="${p[0]}" hidden>
+<p class="tag">${p[2]} · ${p[1]}</p>
+<p>${p[6]}</p>
+<p>Duración aproximada: ${p[4]} horas.</p>
+<p>Presupuesto orientativo: ${price(p)}.</p>
+<p>Consulta horarios, condiciones y precios antes de salir.</p>
+<a href="${map}" target="_blank" rel="noopener">📍 Abrir en Google Maps</a>
+<a href="https://maps.apple.com/?q=${encodeURIComponent(p[0]+', Mallorca, España')}" target="_blank" rel="noopener">🍎 Abrir en Mapas de Apple</a>
+<a href="https://es.wikipedia.org/wiki/${encodeURIComponent(p[5].replaceAll(" ","_"))}" target="_blank" rel="noopener">Más información</a>
+<small>Fotografías de Wikipedia cuando están disponibles.</small>`;
+$("detail").showModal();
+loadPhoto($("detail").querySelector("img"));
+}
+function surprise(){
+const items=filtered();
+if(!items.length)return alert("No hay planes disponibles.");
+openPlan(items[Math.floor(Math.random()*items.length)].i);
+}
+render();
+</script>
+</body>
+</html>
